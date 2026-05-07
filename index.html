@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OXOX 小遊戲</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        
+        .game-container {
+            text-align: center;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            margin: 0 0 20px 0;
+            font-size: 2.8rem;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            width: 360px;
+            margin: 30px auto;
+        }
+        
+        .cell {
+            width: 110px;
+            height: 110px;
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #333;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .cell:hover {
+            transform: scale(1.05);
+        }
+        
+        .cell.x {
+            color: #e74c3c;
+        }
+        
+        .cell.o {
+            color: #3498db;
+        }
+        
+        .status {
+            font-size: 1.5rem;
+            margin: 20px 0;
+            min-height: 50px;
+        }
+        
+        button {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        
+        .score {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 20px 0;
+            font-size: 1.3rem;
+        }
+        
+        .winner {
+            animation: win 0.6s infinite alternate;
+        }
+        
+        @keyframes win {
+            from { transform: scale(1); }
+            to { transform: scale(1.08); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>♟️ OXOX ♟️</h1>
+        
+        <div class="score">
+            <div>X： <span id="scoreX">0</span></div>
+            <div>O： <span id="scoreO">0</span></div>
+        </div>
+        
+        <div class="status" id="status">X 的回合</div>
+        
+        <div class="board" id="board"></div>
+        
+        <button onclick="resetGame()">重新開始</button>
+        <button onclick="resetAll()" style="margin-left: 15px; background:#f39c12; color:white;">重置比分</button>
+    </div>
+
+    <script>
+        let board = Array(9).fill(null);
+        let currentPlayer = 'X';
+        let gameActive = true;
+        let scoreX = 0;
+        let scoreO = 0;
+        
+        const winningConditions = [
+            [0,1,2], [3,4,5], [6,7,8], // 橫
+            [0,3,6], [1,4,7], [2,5,8], // 直
+            [0,4,8], [2,4,6]           // 斜
+        ];
+        
+        const boardElement = document.getElementById('board');
+        const statusElement = document.getElementById('status');
+        
+        function createBoard() {
+            boardElement.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.dataset.index = i;
+                cell.addEventListener('click', handleCellClick);
+                boardElement.appendChild(cell);
+            }
+        }
+        
+        function handleCellClick(e) {
+            const index = parseInt(e.target.dataset.index);
+            
+            if (board[index] || !gameActive) return;
+            
+            // 放置棋子
+            board[index] = currentPlayer;
+            e.target.textContent = currentPlayer;
+            e.target.classList.add(currentPlayer.toLowerCase());
+            
+            // 檢查勝負
+            if (checkWin(currentPlayer)) {
+                statusElement.textContent = `${currentPlayer} 獲勝！🎉`;
+                statusElement.classList.add('winner');
+                gameActive = false;
+                
+                if (currentPlayer === 'X') scoreX++;
+                else scoreO++;
+                
+                updateScore();
+                return;
+            }
+            
+            // 檢查平手
+            if (board.every(cell => cell !== null)) {
+                statusElement.textContent = '平手！';
+                gameActive = false;
+                return;
+            }
+            
+            // 切換玩家
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            statusElement.textContent = `${currentPlayer} 的回合`;
+        }
+        
+        function checkWin(player) {
+            return winningConditions.some(condition => {
+                return condition.every(index => board[index] === player);
+            });
+        }
+        
+        function updateScore() {
+            document.getElementById('scoreX').textContent = scoreX;
+            document.getElementById('scoreO').textContent = scoreO;
+        }
+        
+        function resetGame() {
+            board = Array(9).fill(null);
+            currentPlayer = 'X';
+            gameActive = true;
+            statusElement.textContent = 'X 的回合';
+            statusElement.classList.remove('winner');
+            createBoard();
+        }
+        
+        function resetAll() {
+            if (confirm('確定要重置所有比分嗎？')) {
+                scoreX = 0;
+                scoreO = 0;
+                updateScore();
+                resetGame();
+            }
+        }
+        
+        // 初始化遊戲
+        createBoard();
+    </script>
+</body>
+</html>
